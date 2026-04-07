@@ -1,0 +1,249 @@
+================================================================
+IE 304 PROJECT 1 — AI CHAT LOG
+Claude (Anthropic) ile geliştirme sohbeti
+================================================================
+
+Bu dosya, projenin Claude Code ile nasıl geliştirildiğini
+adım adım göstermektedir. Arkadaşların projeyi anlamak ve
+çalıştırmak için bu dosyayı okuyabilir.
+
+================================================================
+BÖLÜM 1 — PROJE GEREKSİNİMLERİ
+================================================================
+
+KULLANICI:
+IE304 dersindeki lab dosyaları ve bir proje dosyası var.
+Bu projeyi verilen lab derslerini kullanarak hazırlar mısın?
+(7 adet PDF dosyası paylaşıldı)
+
+CLAUDE:
+Proje dosyası (IE304_Project1.pdf) incelendi. İşte gereksinimler:
+
+PROJE ADI: Intelligent Chatbot Application
+SON TESLİM: 12 Nisan 2026 (Pazar), 23:59
+
+PROJE AMACI:
+METU IE Yaz Stajı (Summer Practice) hakkında öğrencilerin
+sorularını yanıtlayan akıllı bir chatbot geliştirmek.
+
+VERİ KAYNAĞI:
+Resmi METU-IE Yaz Stajı web sitesi: https://sp-ie.metu.edu.tr/en
+Konu kapsamı: IE 300/400 gereksinimleri, başvuru adımları,
+gerekli belgeler, önemli tarihler.
+
+TESLİM EDİLECEKLER:
+A) Proje Raporu (1-2 sayfa PDF)
+   - Sistem mimarisi
+   - Test kılavuzu (3-5 örnek soru)
+   - Kullanıcı talimatları
+
+B) AI Etkileşim Logları
+   - ChatGPT veya Claude sohbet linki (bu dosya bu amaca hizmet eder)
+
+C) Canlı Chatbot Uygulaması
+   - Streamlit, Vercel vb. üzerinde deploy edilmiş
+   - Tarayıcıdan doğrudan erişilebilir URL
+
+D) Kaynak Kod
+   - Tüm proje dosyaları
+
+DEĞERLENDİRME KRİTERLERİ:
+1. Teknik Deploy — Uygulama bulutta çalışıyor mu?
+2. Bağlamsal Doğruluk — Resmi siteden doğru cevaplar veriyor mu?
+3. Kapsam Dışı Sorular — Alakasız sorular nasıl yönetiliyor?
+
+================================================================
+BÖLÜM 2 — GELİŞTİRİLEN PROJE MİMARİSİ
+================================================================
+
+CLAUDE:
+Proje 4 ana dosyadan oluşacak şekilde tasarlandı:
+
+┌─────────────────────────────────────┐
+│         Streamlit Frontend           │
+│              (app.py)                │
+└──────────────┬──────────────────────┘
+               │
+               ▼
+┌─────────────────────────────────────┐
+│         RAG Pipeline (rag.py)        │
+│  1. Sorguyu keyword'lere böl         │
+│  2. En alakalı chunk'ları bul        │
+│  3. FAQ veritabanında ara            │
+│  4. Context oluştur                  │
+└──────────────┬──────────────────────┘
+               │
+       ┌───────┴────────┐
+       ▼                ▼
+┌────────────┐   ┌─────────────┐
+│  Web Data   │   │  FAQ Data   │
+│(scraper.py) │   │(faq_data.py)│
+│sp-ie.metu  │   │18 hazır SSS │
+│  .edu.tr   │   │   cevabı    │
+└────────────┘   └─────────────┘
+               │
+               ▼
+┌─────────────────────────────────────┐
+│           LLM API                    │
+│  (Claude / Groq / Gemini — seçimli) │
+└─────────────────────────────────────┘
+
+OLUŞTURULAN DOSYALAR:
+
+1. scraper.py
+   - sp-ie.metu.edu.tr adresini tarar (BFS algoritması)
+   - İçerikleri 800 kelimelik chunk'lara böler
+   - scraped_data.json olarak cache'ler
+
+2. faq_data.py
+   - 18 adet manuel hazırlanmış SSS çifti
+   - IE 300/400 gereksinimleri, başvuru süreci,
+     belgeler, yurt dışı staj vb. konular
+
+3. rag.py
+   - Keyword tabanlı retrieval (TF-IDF benzeri)
+   - 3 farklı LLM provider desteği:
+     * Anthropic Claude (claude-haiku)
+     * Groq (llama-3.3-70b-versatile)
+     * Google Gemini (gemini-1.5-flash)
+   - Kapsam dışı soru tespiti
+
+4. app.py
+   - Streamlit chat arayüzü
+   - Sol panelde provider seçici
+   - Konuşma geçmişi (son 6 tur)
+   - Örnek soru butonları
+
+================================================================
+BÖLÜM 3 — GÜVENLİK SORUSU
+================================================================
+
+KULLANICI:
+Ben bu dosyayı arkadaşlarıma atıcam, benim API key'im onların
+görmesi güvenlik açısından sorun yaşatmaz mı?
+
+CLAUDE:
+Güvenlik açısından sorun yok. API key hiçbir dosyaya yazılmamış.
+
+Kodun yapısı:
+- secrets.toml → sadece yorum satırı (# ile başlıyor, key yok)
+- app.py → key'i environment variable'dan okuyor
+- .gitignore → secrets.toml zaten ignore listesinde
+
+Her kişi kendi API key'ini kendisi alacak:
+→ console.anthropic.com / console.groq.com / aistudio.google.com
+
+================================================================
+BÖLÜM 4 — ÇOKLU PROVIDER DESTEĞİ EKLENDİ
+================================================================
+
+KULLANICI:
+Claude API kullanmıyorsak, Groq veya Google AI Studio API
+kullanıyorsak ne yapmalıyız?
+
+CLAUDE:
+rag.py ve app.py güncellendi. Artık 3 provider destekleniyor:
+
+┌────────────────────────────────────────────────────────┐
+│ Provider          │ Model              │ Ücretsiz?      │
+├────────────────────────────────────────────────────────┤
+│ Anthropic (Claude)│ claude-haiku       │ $5 kredi       │
+│ Groq (LLaMA 3)    │ llama-3.3-70b      │ Tamamen ücretsiz│
+│ Google (Gemini)   │ gemini-1.5-flash   │ Tamamen ücretsiz│
+└────────────────────────────────────────────────────────┘
+
+Uygulama açıldığında sol panelden istediğin provider'ı seçip
+API key'ini girebilirsin.
+
+================================================================
+BÖLÜM 5 — CHATBOTU ÇALIŞTIRMA REHBERI
+================================================================
+
+ADIM 1 — Python Kontrolü
+CMD'de yaz:
+  python --version
+→ 3.8+ çıkmalı. Yoksa python.org/downloads'dan kur.
+  (Kurulumda "Add Python to PATH" işaretlemeyi unutma!)
+
+ADIM 2 — Proje Dosyalarını Al
+  ie304_chatbot klasörünü masaüstüne çıkart.
+
+ADIM 3 — API Key Al (birini seç)
+
+  GROQ (Tamamen Ücretsiz — Önerilen):
+  1. console.groq.com adresine git
+  2. Google ile giriş yap
+  3. "API Keys" → "Create API Key"
+  4. gsk_... ile başlayan kodu kopyala
+
+  GOOGLE AI STUDIO (Tamamen Ücretsiz):
+  1. aistudio.google.com adresine git
+  2. Google hesabınla giriş yap
+  3. "Get API key" → "Create API key"
+  4. AIza... ile başlayan kodu kopyala
+
+  ANTHROPIC (claude.ai — $5 ücretsiz kredi):
+  1. console.anthropic.com adresine git
+  2. Hesap aç
+  3. "API Keys" → "Create Key"
+  4. sk-ant-... ile başlayan kodu kopyala
+
+ADIM 4 — Bağımlılıkları Kur
+  CMD'de proje klasörüne git:
+    cd C:\Users\KULLANICI_ADIN\Desktop\ie304_chatbot
+
+  Sonra:
+    pip install -r requirements.txt
+
+ADIM 5 — Uygulamayı Başlat
+    streamlit run app.py
+
+  Tarayıcı otomatik açılır. Açılmazsa:
+    http://localhost:8501
+
+ADIM 6 — API Key Gir
+  Sol panelden provider'ı seç, API key'ini yapıştır.
+  Chatbot kullanıma hazır!
+
+SORUN ÇIKARSA:
+  pip tanınmıyor     → python -m pip install -r requirements.txt
+  streamlit tanınmıyor → python -m streamlit run app.py
+  Tarayıcı açılmıyor  → http://localhost:8501 manuel aç
+
+================================================================
+BÖLÜM 6 — PROJE DOSYA YAPISI
+================================================================
+
+ie304_chatbot/
+├── app.py              → Ana Streamlit uygulaması
+├── scraper.py          → Web scraper (sp-ie.metu.edu.tr)
+├── rag.py              → RAG pipeline + LLM API entegrasyonu
+├── faq_data.py         → 18 adet özel SSS verisi
+├── requirements.txt    → Python kütüphaneleri
+├── ai_chat.txt         → Bu dosya (AI geliştirme logu)
+├── README.md           → Teknik dokümantasyon
+└── .streamlit/
+    └── config.toml     → METU kırmızısı tema
+
+NOT: scraped_data.json dosyası uygulama ilk çalıştığında
+otomatik oluşturulur. Paylaşmaya gerek yok.
+
+================================================================
+BÖLÜM 7 — STREAMLIT CLOUD'A DEPLOY
+================================================================
+
+Projeye URL almak için:
+
+1. github.com'da yeni PUBLIC repo oluştur (ie304-chatbot)
+2. Proje dosyalarını repo'ya yükle
+3. share.streamlit.io adresine git
+4. GitHub repo'nu bağla, app.py'yi seç
+5. Secrets bölümüne API key'ini ekle:
+     GROQ_API_KEY = "gsk_..."
+   veya
+     GOOGLE_API_KEY = "AIza..."
+6. Deploy et → https://xxx.streamlit.app URL'i alırsın
+
+================================================================
+Son güncelleme: Nisan 2026 | IE 304 Proje 1 | METU Endüstri Müh.
+================================================================
