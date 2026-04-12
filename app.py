@@ -1,6 +1,6 @@
 """
 IE 304 Project 1 - METU-IE Summer Practice Intelligent Chatbot
-Streamlit application — supports Anthropic (Claude), Groq, and Google AI Studio (Gemini).
+Streamlit application — uses Groq (LLaMA 3) as LLM provider.
 """
 
 import os
@@ -38,36 +38,10 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# ── Provider config ────────────────────────────────────────────────────────────
-PROVIDERS = {
-    "Anthropic (Claude)": {
-        "key": "anthropic",
-        "env": "ANTHROPIC_API_KEY",
-        "secret": "ANTHROPIC_API_KEY",
-        "help": "console.anthropic.com → API Keys → Create Key",
-        "placeholder": "sk-ant-...",
-    },
-    "Groq (LLaMA 3 — Ücretsiz)": {
-        "key": "groq",
-        "env": "GROQ_API_KEY",
-        "secret": "GROQ_API_KEY",
-        "help": "console.groq.com → API Keys → Create API Key",
-        "placeholder": "gsk_...",
-    },
-    "Google AI Studio (Gemini — Ücretsiz)": {
-        "key": "gemini",
-        "env": "GOOGLE_API_KEY",
-        "secret": "GOOGLE_API_KEY",
-        "help": "aistudio.google.com → Get API key",
-        "placeholder": "AIza...",
-    },
-}
-
-# Load any key saved in Streamlit secrets (for cloud deployment)
+# ── Load API key from Streamlit secrets ────────────────────────────────────────
 try:
-    for cfg in PROVIDERS.values():
-        if cfg["secret"] in st.secrets:
-            os.environ[cfg["env"]] = st.secrets[cfg["secret"]]
+    if "GROQ_API_KEY" in st.secrets:
+        os.environ["GROQ_API_KEY"] = st.secrets["GROQ_API_KEY"]
 except Exception:
     pass
 
@@ -75,15 +49,6 @@ except Exception:
 with st.sidebar:
     st.header("⚙️ Settings")
 
-    provider_label = st.selectbox(
-        "LLM Provider",
-        list(PROVIDERS.keys()),
-        index=0,
-    )
-    provider_cfg = PROVIDERS[provider_label]
-    provider_key = provider_cfg["key"]
-
-    st.markdown("---")
     refresh_data = st.button("🔄 Refresh Website Data")
 
     st.markdown("---")
@@ -140,7 +105,7 @@ pending = st.session_state.pop("pending_question", None)
 user_input = st.chat_input("Ask about METU-IE Summer Practice...") or pending
 
 if user_input:
-    active_key = os.environ.get(provider_cfg["env"], "")
+    active_key = os.environ.get("GROQ_API_KEY", "")
     if not active_key:
         st.error("API key bulunamadı. Lütfen yöneticiyle iletişime geçin.")
     else:
@@ -161,7 +126,7 @@ if user_input:
                         query=user_input,
                         chunks=chunks,
                         conversation_history=st.session_state["conversation_history"],
-                        provider=provider_key,
+                        provider="groq",
                         api_key=active_key,
                     )
             st.markdown(response)
