@@ -7,6 +7,7 @@ import os
 import streamlit as st
 from scraper import load_or_scrape, chunk_pages
 from rag import generate_response, is_out_of_scope
+from faq_data import FAQ_DATA
 
 # ── Page configuration ────────────────────────────────────────────────────────
 st.set_page_config(
@@ -59,17 +60,17 @@ with st.sidebar:
     )
 
     st.markdown("---")
-    st.markdown("**💬 Sample Questions**")
-    sample_questions = [
-        "What are the requirements for IE 300?",
-        "How do I apply for summer practice?",
-        "What documents do I need?",
-        "Can I do my practice abroad?",
-        "What companies are eligible for IE 400?",
-    ]
-    for q in sample_questions:
-        if st.button(q, key=f"sample_{q[:20]}"):
-            st.session_state["pending_question"] = q
+    st.markdown("**❓ Frequently Asked Questions**")
+    faq_questions = [item["question"] for item in FAQ_DATA]
+    selected_faq = st.selectbox(
+        "Select a question:",
+        [""] + faq_questions,
+        index=0,
+        label_visibility="collapsed",
+    )
+    if st.button("➤ Ask", disabled=not selected_faq):
+        st.session_state["pending_question"] = selected_faq
+        st.rerun()
 
     if st.button("🗑️ Clear Chat"):
         st.session_state["messages"] = []
