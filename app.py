@@ -83,16 +83,6 @@ with st.sidebar:
     provider_cfg = PROVIDERS[provider_label]
     provider_key = provider_cfg["key"]
 
-    api_key = st.text_input(
-        "API Key",
-        value=os.environ.get(provider_cfg["env"], ""),
-        type="password",
-        help=provider_cfg["help"],
-        placeholder=provider_cfg["placeholder"],
-    )
-    if api_key:
-        os.environ[provider_cfg["env"]] = api_key
-
     st.markdown("---")
     refresh_data = st.button("🔄 Refresh Website Data")
 
@@ -152,10 +142,7 @@ user_input = st.chat_input("Ask about METU-IE Summer Practice...") or pending
 if user_input:
     active_key = os.environ.get(provider_cfg["env"], "")
     if not active_key:
-        st.warning(
-            f"Lütfen sol panelden **{provider_label}** için API key gir. "
-            f"Nereden alınır: `{provider_cfg['help']}`"
-        )
+        st.error("API key bulunamadı. Lütfen yöneticiyle iletişime geçin.")
     else:
         st.session_state["messages"].append({"role": "user", "content": user_input})
         with st.chat_message("user"):
